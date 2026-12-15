@@ -1,38 +1,20 @@
-PYTHON=.venv/bin/python
-PIP=$(PYTHON) -m pip
 COMPOSE?=docker-compose
 RETAIL_COMPOSE=$(COMPOSE) -p retail-intel --profile retail
 
-.PHONY: setup model-setup test smoke-test retail-smoke-test run-dev run-prod run-prod-postgres compose-up compose-up-postgres compose-up-prod compose-down compose-logs retail-up retail-up-yolo retail-up-prod retail-down retail-logs
+.PHONY: help retail-up retail-down retail-logs retail-smoke-test test typecheck fly-deploy
 
-setup:
-	python3 -m venv .venv
-	$(PIP) install --upgrade pip
-	$(PIP) install -r requirements.txt
+help:
+	@echo "Shelf Pulse development commands:"
+	@echo "  make retail-up          Build and start the local retail stack"
+	@echo "  make retail-smoke-test  Check the local API and frontend"
+	@echo "  make retail-logs        Follow backend, frontend, and MLflow logs"
+	@echo "  make retail-down        Stop local retail services (keeps database data)"
+	@echo "  make test               Run backend and project tests"
+	@echo "  make typecheck          Type-check the frontend"
+	@echo "  make fly-deploy         Deploy the single-Machine Fly app"
 
-
-model-setup:
-	mkdir -p tmp/model/ssd_mobilenet_v2/1
-	curl -L -o tmp/model.tar.gz http://download.tensorflow.org/models/object_detection/ssd_mobilenet_v2_coco_2018_03_29.tar.gz
-	tar -xzvf tmp/model.tar.gz -C tmp/model
-	mv tmp/model/ssd_mobilenet_v2_coco_2018_03_29/saved_model/saved_model.pb tmp/model/ssd_mobilenet_v2/1
-	rm tmp/model.tar.gz
-	rm -rf tmp/model/ssd_mobilenet_v2_coco_2018_03_29
-
-
-test:
-	$(PYTHON) -m pytest -q
-
-
-smoke-test:
-	@echo "Checking /object-count"
-	curl --fail -F "threshold=0.9" -F "file=@resources/images/boy.jpg" http://localhost:5000/object-count
-	@echo ""
-	@echo "Checking /object-predictions"
-	curl --fail -F "threshold=0.9" -F "file=@resources/images/boy.jpg" http://localhost:5000/object-predictions
-	@echo ""
-	@echo "Smoke test passed"
-
+retail-up:
+	$(RETAIL_COMPOSE) up --build -d backend frontend mlflow
 
 retail-smoke-test:
 	@echo "Checking FastAPI health"
@@ -43,54 +25,17 @@ retail-smoke-test:
 	@echo ""
 	@echo "Retail stack smoke test passed"
 
-
-run-dev:
-	PYTHONPATH=. $(PYTHON) -m counter.entrypoints.webapp
-
-
-run-prod:
-	ENV=prod COUNT_REPO=mongo PYTHONPATH=. $(PYTHON) -m counter.entrypoints.webapp
-
-
-run-prod-postgres:
-	ENV=prod COUNT_REPO=postgres PYTHONPATH=. $(PYTHON) -m counter.entrypoints.webapp
-
-
-compose-up:
-	$(COMPOSE) up --build -d
-
-
-compose-up-postgres:
-	COUNT_REPO=postgres $(COMPOSE) up --build -d
-
-
-compose-up-prod:
-	ENV=prod COUNT_REPO=mongo $(COMPOSE) --profile prod up --build -d
-
-
-compose-down:
-	$(COMPOSE) down
-
-
-compose-logs:
-	$(COMPOSE) logs -f app
-
-
-retail-up:
-	$(RETAIL_COMPOSE) up --build -d backend frontend mlflow
-
-
-retail-up-yolo:
-	DETECTOR_MODE=yolo $(RETAIL_COMPOSE) up --build -d backend frontend mlflow
-
-
-retail-up-prod:
-	DETECTOR_MODE=tfserving $(RETAIL_COMPOSE) --profile retail-prod up --build -d backend frontend mlflow retail-tfserving
-
-
 retail-down:
 	$(RETAIL_COMPOSE) --profile retail-prod stop backend frontend mlflow retail-postgres retail-tfserving
 
-
 retail-logs:
 	$(RETAIL_COMPOSE) logs -f backend frontend mlflow
+
+test:
+	.venv/bin/python -m pytest -q tests backend/tests
+
+typecheck:
+	frontend/node_modules/.bin/tsc --noEmit --incremental false -p frontend/tsconfig.json
+
+fly-deploy:
+	bash deploy/fly/deploy.sh
