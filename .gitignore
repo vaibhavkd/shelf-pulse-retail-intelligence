@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.db
+mlruns/
+.env
+.env.*
+!.env.example
