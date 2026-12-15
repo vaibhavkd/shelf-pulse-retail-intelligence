@@ -1,0 +1,1 @@
+Avoid: illustration, CGI look, cartoon style, blurry text, fisheye distortion, dramatic angle, people, hands, logos with gibberish text, watermark, frame border.

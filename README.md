@@ -59,6 +59,8 @@ Never commit `.env` or expose API keys in the browser. Shell environment variabl
 
 ## Audits and estimates
 
+To try the platform, upload one of the sample shelf images in [test_data](test_data/), such as `img-1-Colourful Supermarket Beverage Display.png` or `img-2-Supermarket Beverage Shelf with Stock Gaps.png`.
+
 The OpenAI mode attempts to identify products visible in the image. Expected products are optional context; they do not create detections. The system does not return calibrated confidence or bounding boxes in this mode. An item not identified in an image is not evidence that it is out of stock.
 
 Shelf capacity and hidden-stock projections are separate, assumption-based estimates. Capacity uses level width and depth with an assumed item footprint and 80% usable area. The hidden-stock projection treats visible items as one front row and assumes similar items are placed behind them based on average shelf depth and item footprint. These estimates can be inaccurate when shelves are partially empty, items vary in size, or the image already shows multiple rows. No projection is produced without visible counts and saved shelf dimensions. Prior audit snapshots are retained; changing the catalog affects future audits.

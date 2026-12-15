@@ -1,0 +1,1 @@
+Generate a dense and cluttered shelf image in a supermarket beverage aisle. Many small SKUs, varied bottle/can shapes, partial occlusions, mixed colors, crowded facings. Still keep front-facing perspective and readable shelf boundaries. No people, no blur, realistic lighting, high resolution, 4:3.
