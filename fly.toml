@@ -1,0 +1,45 @@
+# Choose a globally unique app name and a suitable Fly region before deploying.
+app = "shelf-pulse-retail-intelligence"
+primary_region = "iad"
+kill_signal = "SIGTERM"
+kill_timeout = 60
+
+[build]
+  dockerfile = "deploy/fly/Dockerfile"
+
+[deploy]
+  strategy = "rolling"
+  max_unavailable = 1
+  wait_timeout = "10m"
+
+[env]
+  SESSION_COOKIE_SECURE = "true"
+  DETECTOR_MODE = "openai"
+  MLFLOW_ENABLED = "true"
+  MLFLOW_LOG_IMAGES = "true"
+  MLFLOW_LOG_CONTENT = "true"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "180s"
+    interval = "15s"
+    timeout = "5s"
+    method = "GET"
+    path = "/health"
+
+[mounts]
+  source = "shelf_pulse_data"
+  destination = "/data"
+  initial_size = "10gb"
+  snapshot_retention = 14
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 2
+  memory = "2gb"

@@ -1,0 +1,15 @@
+.idea
+.vscode
+.venv
+spikes
+*.pyc
+.env
+.env.*
+!.env.example
+workspace.txt
+.DS_Store
+__pycache__/
+.pytest_cache/
+frontend/node_modules/
+frontend/.next/
+*.tsbuildinfo

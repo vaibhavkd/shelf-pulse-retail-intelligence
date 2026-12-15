@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+*.pyd
+.git/
+.gitignore
+tmp/
+frontend/node_modules/
+frontend/.next/
+.env
+.env.*
+!.env.example
+workspace.txt
+.DS_Store
+*.tsbuildinfo

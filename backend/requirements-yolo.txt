@@ -1,0 +1,4 @@
+# Optional add-on dependencies for local YOLO detector mode.
+# Install these only when explicitly enabling DETECTOR_MODE=yolo.
+ultralytics==8.3.53
+opencv-python-headless==4.10.0.84

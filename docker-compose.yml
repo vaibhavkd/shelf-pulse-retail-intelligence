@@ -1,0 +1,149 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: object-counter-app
+    depends_on:
+      - mongo
+      - postgres
+    environment:
+      ENV: ${ENV:-dev}
+      COUNT_REPO: ${COUNT_REPO:-memory}
+      TFS_HOST: tfserving
+      TFS_PORT: 8501
+      MODEL_NAME: ssd_mobilenet_v2
+      MONGO_HOST: mongo
+      MONGO_PORT: 27017
+      MONGO_DB: prod_counter
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: prod_counter
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5000:5000"
+
+  tfserving:
+    image: tensorflow/serving
+    container_name: object-counter-tfserving
+    profiles:
+      - prod
+    environment:
+      MODEL_NAME: ssd_mobilenet_v2
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./tmp/model:/models
+
+  mongo:
+    image: mongo:latest
+    container_name: object-counter-mongo
+    ports:
+      - "27017:27017"
+
+  postgres:
+    image: postgres:16
+    container_name: object-counter-postgres
+    environment:
+      POSTGRES_DB: prod_counter
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    profiles: [retail]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DETECTOR_MODE: ${DETECTOR_MODE:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o}
+      MLFLOW_ENABLED: ${MLFLOW_ENABLED:-true}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_EXPERIMENT_NAME: ${MLFLOW_EXPERIMENT_NAME:-shelf-pulse-openai}
+      MLFLOW_LOG_IMAGES: ${MLFLOW_LOG_IMAGES:-true}
+      MLFLOW_LOG_CONTENT: ${MLFLOW_LOG_CONTENT:-true}
+      MLFLOW_HTTP_REQUEST_TIMEOUT: 3
+      MLFLOW_HTTP_REQUEST_MAX_RETRIES: 0
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      TFS_HOST: retail-tfserving
+      TFS_PORT: 8501
+      MODEL_NAME: ssd_mobilenet_v2
+      YOLO_MODEL: ${YOLO_MODEL:-yolov8n.pt}
+      YOLO_CONFIDENCE: ${YOLO_CONFIDENCE:-0.25}
+      POSTGRES_DSN: postgresql://postgres:postgres@retail-postgres:5432/retail_intel
+      ALLOWED_ORIGINS: http://localhost:${FRONTEND_PORT:-3001},http://127.0.0.1:${FRONTEND_PORT:-3001}
+    volumes:
+      - yolo_cache:/root/.cache/ultralytics
+    depends_on:
+      - retail-postgres
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8010}:8000"
+
+  mlflow:
+    profiles: [retail]
+    image: ghcr.io/mlflow/mlflow:v3.5.1
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - sqlite:////mlflow/mlflow.db
+      - --artifacts-destination
+      - /mlflow/artifacts
+      - --allowed-hosts
+      - mlflow:5000,localhost:5000,127.0.0.1:5000,localhost:${MLFLOW_PORT:-5050},127.0.0.1:${MLFLOW_PORT:-5050}
+    volumes:
+      - mlflow_data:/mlflow
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-5050}:5000"
+
+  frontend:
+    profiles: [retail]
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      NEXT_PUBLIC_API_BASE: http://localhost:${BACKEND_PORT:-8010}
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3001}:3000"
+
+  retail-postgres:
+    profiles: [retail]
+    image: postgres:16
+    environment:
+      POSTGRES_DB: retail_intel
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - retail_postgres_data:/var/lib/postgresql/data
+
+  retail-tfserving:
+    profiles: [retail-prod]
+    image: tensorflow/serving
+    environment:
+      MODEL_NAME: ssd_mobilenet_v2
+    ports:
+      - "8502:8501"
+    volumes:
+      - ./tmp/model:/models
+
+volumes:
+  postgres_data:
+  retail_postgres_data:
+    name: retail-intel_retail_postgres_data
+  yolo_cache:
+    name: retail-intel_yolo_cache
+  mlflow_data:
